@@ -418,8 +418,9 @@ fn packets_layout() {
     let b = body_of(&p);
     assert_eq!(&b[b.len() - 18..], &[0u8; 18][..]);
 
-    // display_item_id 0 ("use the first item") goes out as -1, which the r208022 client
-    // (`+0x1a4 != DAT_39addc20`) reads as "not a package"; any other id is sent as is.
+    // display_item_id 0 ("use the first item") must go out as 0: retail r208022 (`DAT_39addc20`,
+    // RVA `0x00aedc20`) and r223748 (`DAT_39af0df0`, RVA `0x00b00df0`) both compare `+0x1a4`
+    // against a `.bss` zero to distinguish ordinary goods from packages.
     item.display_item_id = 0;
     let p = SCICSGoodListPacket {
         page_end: false,
@@ -430,7 +431,7 @@ fn packets_layout() {
     };
     let b = body_of(&p);
     // pageEnd 1 + totalPage 2 + shopId 4 + name "Ab" (2 + 2) + tabs / levels 4 = 15
-    assert_eq!(&b[15..19], &u32::MAX.to_le_bytes()[..]);
+    assert_eq!(&b[15..19], &0u32.to_le_bytes()[..]);
 
     // Good detail
     let mut d = s0;
