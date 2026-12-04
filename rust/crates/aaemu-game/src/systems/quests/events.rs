@@ -1255,13 +1255,24 @@ pub(super) fn play_cinema(server: &GameServer, player: &PlayerRef, cinema_id: u3
             return;
         };
         let now_ms = ctx.now_ms;
+        let instance_id = ctx.c.unit.transform.instance_id;
         if ctx.st.playing_cinema.is_some()
             || ctx.st.requested_cinema.is_some_and(|request| {
                 request.cinema_id == cinema_id
                     && (now_ms - request.at_ms).abs() <= super::cinema::REQUEST_TTL_MS
             })
+            || (!info.replay
+                && ctx
+                    .st
+                    .played_instance_cinemas
+                    .contains(&(instance_id, cinema_id)))
         {
             return;
+        }
+        if !info.replay {
+            ctx.st
+                .played_instance_cinemas
+                .insert((instance_id, cinema_id));
         }
         ctx.st.requested_cinema = Some(CinemaMark {
             cinema_id,
