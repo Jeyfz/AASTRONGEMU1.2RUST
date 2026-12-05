@@ -70,18 +70,6 @@ impl Marshal for SCICSMenuListPacket {
     }
 }
 
-/// The good's display item on the wire. The r208022 client reads it as the good's `type`
-/// (`+0x1a4`) and treats every value except `-1` (`DAT_39addc20`) as a package: the shop window
-/// then shows that item and the good's own price instead of the default SKU's item, price and
-/// discount. The table stores 0 for "use the first item in the group", so 0 goes out as `-1`.
-pub fn wire_display_item(display_item_id: u32) -> u32 {
-    if display_item_id == 0 {
-        u32::MAX
-    } else {
-        display_item_id
-    }
-}
-
 /// `SCICSGoodListPacket(pageEnd, totalPage, mainTab, subTab, item)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SCICSGoodListPacket {
@@ -99,6 +87,10 @@ packet_def!(
 impl Marshal for SCICSGoodListPacket {
     fn write(&self, s: &mut PacketStream) {
         let item = &self.item;
+        // Both r208022 (`DAT_39addc20`, RVA `0x00aedc20`) and r223748 (`DAT_39af0df0`, RVA
+        // `0x00b00df0`) compare `display_item_id` against an uninitialized `.bss` zero: `0` means
+        // an ordinary good (show the default SKU's icon/price), any non-zero value is treated as a
+        // package with that display item id. Send `item.display_item_id` verbatim.
         s.write_bool(self.page_end)
             .write_u16(self.total_page)
             .write_u32(item.shop_id)
@@ -107,7 +99,7 @@ impl Marshal for SCICSGoodListPacket {
             .write_u8(self.sub_tab)
             .write_u8(item.level_min)
             .write_u8(item.level_max)
-            .write_u32(wire_display_item(item.display_item_id))
+            .write_u32(item.display_item_id)
             .write_bool(item.is_sale)
             .write_bool(item.is_hidden)
             .write_u8(item.limited_type)
